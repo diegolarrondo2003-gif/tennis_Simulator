@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulador de Partidos de Tenis</title>
+    <meta
+      name="description"
+      content="Simula 10,000 partidos de tenis punto por punto con reglas reales (deuce, ventaja, tiebreak) o sigue un partido animado en vivo."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./presets.js" defer></script>
+    <script src="./simulator.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <span class="hero-badge">
+          <span class="ball-dot" aria-hidden="true"></span>
+          Simulación Monte Carlo · 10,000 partidos
+        </span>
+        <h1>Simulador de Partidos de Tenis</h1>
+        <p>
+          Ajusta el porcentaje de puntos ganados con el saque de cada jugador y simula miles de
+          partidos punto por punto con reglas reales: 15-30-40, <em>deuce</em>, ventaja y tiebreak a 7 en cada set.
+        </p>
+      </header>
+
+      <!-- Configuración -->
+      <section class="panel" aria-labelledby="config-title">
+        <div class="panel-header">
+          <h2 id="config-title" class="panel-title">Configuración del partido</h2>
+          <span class="panel-subtitle">Rango de saque: 35% – 90% · Saque inicial aleatorio (50/50)</span>
+        </div>
+
+        <div class="players-grid">
+          <!-- Jugador A -->
+          <article class="player-card player-a">
+            <div class="player-card-top">
+              <span class="player-tag">Jugador A</span>
+              <select id="preset-a" class="preset-select" aria-label="Preset Jugador A"></select>
+            </div>
+            <div>
+              <label class="field-label" for="name-a">Nombre</label>
+              <input id="name-a" class="name-input" type="text" maxlength="32" placeholder="Jugador A" />
+            </div>
+            <div>
+              <div class="slider-header">
+                <label class="field-label" for="serve-a">% puntos ganados con el saque</label>
+                <span id="serve-value-a" class="serve-value tabular">68%</span>
+              </div>
+              <input id="serve-a" class="serve-slider" type="range" min="35" max="90" step="1" value="68" />
+              <div class="slider-scale tabular">
+                <span>35%</span>
+                <span>62%</span>
+                <span>90%</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Jugador B -->
+          <article class="player-card player-b">
+            <div class="player-card-top">
+              <span class="player-tag">Jugador B</span>
+              <select id="preset-b" class="preset-select" aria-label="Preset Jugador B"></select>
+            </div>
+            <div>
+              <label class="field-label" for="name-b">Nombre</label>
+              <input id="name-b" class="name-input" type="text" maxlength="32" placeholder="Jugador B" />
+            </div>
+            <div>
+              <div class="slider-header">
+                <label class="field-label" for="serve-b">% puntos ganados con el saque</label>
+                <span id="serve-value-b" class="serve-value tabular">65%</span>
+              </div>
+              <input id="serve-b" class="serve-slider" type="range" min="35" max="90" step="1" value="65" />
+              <div class="slider-scale tabular">
+                <span>35%</span>
+                <span>62%</span>
+                <span>90%</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <p class="preset-note">
+          Nota: los porcentajes de los presets son aproximaciones orientativas; puedes ajustarlos libremente con los sliders.
+        </p>
+
+        <div class="controls-bar">
+          <div class="segmented" role="group" aria-label="Formato del partido">
+            <button id="format-bo3" type="button" class="active" data-best-of="3">Mejor de 3 sets</button>
+            <button id="format-bo5" type="button" data-best-of="5">Mejor de 5 sets</button>
+          </div>
+
+          <div class="action-buttons">
+            <button id="btn-simulate" type="button" class="btn btn-primary">
+              Simular 10,000 partidos
+            </button>
+            <button id="btn-live" type="button" class="btn btn-secondary">
+              Simular un partido en vivo
+            </button>
+          </div>
+        </div>
+
+        <div id="dirty-banner" class="dirty-banner hidden" role="status">
+          <span aria-hidden="true">⚠</span>
+          <span>Parámetros modificados. Presiona <strong>Simular 10,000 partidos</strong> para actualizar los resultados.</span>
+        </div>
+      </section>
+
+      <!-- Resultados Monte Carlo -->
+      <section class="panel" aria-labelledby="results-title">
+        <div class="panel-header">
+          <h2 id="results-title" class="panel-title">Resultados de 10,000 simulaciones</h2>
+          <span id="results-context" class="panel-subtitle tabular">Mejor de 3 · Tiebreak a 7 en cada set</span>
+        </div>
+
+        <div class="win-prob-card">
+          <div class="win-prob-names">
+            <div class="prob-side a">
+              <span id="res-name-a" class="prob-name">Jannik Sinner</span>
+              <span id="res-pct-a" class="prob-pct tabular">--%</span>
+              <span id="res-wins-a" class="prob-wins tabular">-- victorias</span>
+            </div>
+            <div class="prob-side b right">
+              <span id="res-name-b" class="prob-name">Carlos Alcaraz</span>
+              <span id="res-pct-b" class="prob-pct tabular">--%</span>
+              <span id="res-wins-b" class="prob-wins tabular">-- victorias</span>
+            </div>
+          </div>
+          <div class="win-bar-track" aria-hidden="true">
+            <div id="win-bar-a" class="win-bar-fill-a" style="width: 50%"></div>
+            <div id="win-bar-b" class="win-bar-fill-b" style="width: 50%"></div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Sets promedio</div>
+            <div id="kpi-sets" class="kpi-value tabular">--</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Games promedio</div>
+            <div id="kpi-games" class="kpi-value tabular">--</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Sets en tiebreak</div>
+            <div id="kpi-tb" class="kpi-value tabular">--%</div>
+          </div>
+        </div>
+
+        <div class="distributions-grid">
+          <div class="subcard">
+            <h3 class="subcard-title">Marcadores en sets</h3>
+            <div id="set-dist-list" class="bar-list"></div>
+          </div>
+          <div class="subcard">
+            <h3 class="subcard-title">Top marcadores exactos (ganador primero)</h3>
+            <div id="exact-scores-list" class="bar-list"></div>
+          </div>
+        </div>
+
+        <p id="sim-meta" class="sim-meta-note tabular"></p>
+      </section>
+
+      <!-- Partido en vivo -->
+      <section id="live-section" class="panel" aria-labelledby="live-title">
+        <div class="panel-header">
+          <h2 id="live-title" class="panel-title">Partido en vivo</h2>
+          <span id="live-pressure" class="pressure-badge neutral hidden">En juego</span>
+        </div>
+
+        <div class="tv-board-wrap">
+          <table class="tv-board" aria-label="Marcador de tenis en vivo">
+            <thead>
+              <tr id="tv-head-row">
+                <th>Jugador</th>
+                <th>S1</th>
+                <th>S2</th>
+                <th>S3</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody id="tv-body">
+              <tr>
+                <td class="tv-player-cell">
+                  <div class="tv-player-inner">
+                    <span class="serve-indicator" aria-hidden="true"></span>
+                    <span class="tv-player-stripe a" aria-hidden="true"></span>
+                    <span class="tv-player-name" id="live-init-name-a">Jannik Sinner</span>
+                  </div>
+                </td>
+                <td class="set-cell tabular">-</td>
+                <td class="set-cell tabular">-</td>
+                <td class="set-cell tabular">-</td>
+                <td class="point-cell tabular">0</td>
+              </tr>
+              <tr>
+                <td class="tv-player-cell">
+                  <div class="tv-player-inner">
+                    <span class="serve-indicator" aria-hidden="true"></span>
+                    <span class="tv-player-stripe b" aria-hidden="true"></span>
+                    <span class="tv-player-name" id="live-init-name-b">Carlos Alcaraz</span>
+                  </div>
+                </td>
+                <td class="set-cell tabular">-</td>
+                <td class="set-cell tabular">-</td>
+                <td class="set-cell tabular">-</td>
+                <td class="point-cell tabular">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="live-controls">
+          <div class="live-controls-group">
+            <button id="btn-live-toggle" type="button" class="btn btn-ghost" disabled>Pausar</button>
+            <button id="btn-live-skip" type="button" class="btn btn-ghost" disabled>Saltar al final</button>
+            <button id="btn-live-restart" type="button" class="btn btn-ghost">Nuevo partido</button>
+          </div>
+
+          <div class="live-controls-group" role="group" aria-label="Velocidad de animación">
+            <span class="speed-label">Velocidad:</span>
+            <button type="button" class="btn btn-ghost speed-btn active" data-speed="1">1x</button>
+            <button type="button" class="btn btn-ghost speed-btn" data-speed="3">3x</button>
+            <button type="button" class="btn btn-ghost speed-btn" data-speed="10">10x</button>
+          </div>
+        </div>
+
+        <div id="live-stats-strip" class="live-stats-strip tabular hidden"></div>
+
+        <div class="live-history-wrap">
+          <h3 class="subcard-title" style="margin-bottom: 8px">Historial punto por punto</h3>
+          <p id="live-empty" class="live-empty">
+            Presiona <strong>Simular un partido en vivo</strong> o <strong>Nuevo partido</strong> para ver el marcador animado punto por punto.
+          </p>
+          <ul id="live-history" class="live-history hidden"></ul>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <div>
+          App 100% estática en HTML, CSS y JS puro · Sin backend ni librerías externas.
+          <br />
+          Modelo de puntos independientes según el % de saque (tiebreak a 7 en todos los sets).
+        </div>
+
+        <details id="self-test-details" class="self-test-details">
+          <summary>Verificar motor en el navegador (reglas, simetría, extremos)</summary>
+          <div class="self-test-body">
+            <button id="btn-self-test" type="button" class="btn btn-ghost">Ejecutar autoprueba</button>
+            <ul id="self-test-list" class="self-test-list"></ul>
+          </div>
+        </details>
+      </footer>
+    </main>
+  </body>
+</html>
